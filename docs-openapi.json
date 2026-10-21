@@ -25,6 +25,10 @@
     {
       "name": "Chamadas",
       "description": "Operações relacionadas a chamadas e envios"
+    },
+    {
+      "name": "Central",
+      "description": "Páginas da central de atendimento"
     }
   ],
   "paths": {
@@ -382,6 +386,48 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/central": {
+      "get": {
+        "servers": [
+          {
+            "url": "https://chatrapido.com"
+          }
+        ],
+        "security": [],
+        "tags": [
+          "Central"
+        ],
+        "summary": "Abrir ticket na central",
+        "description": "Abre a central de atendimento com o diálogo de início de ticket pré-preenchido a partir do telefone informado na query string.\n\nURL: `https://chatrapido.com/central?phone={phone}`.\n\nEsta página não usa o token da API nem o header `Authorization`. O acesso exige um usuário autenticado na aplicação (sessão). Sem sessão, o acesso redireciona para o login.\n\n**Comportamento**\n\n1. O usuário autenticado acessa `/central` com `phone` na query string.\n2. Se o telefone for válido e possuir WhatsApp ativo, o diálogo de iniciar atendimento é aberto com o número informado.\n3. Se o telefone for inválido ou não possuir WhatsApp ativo, a central exibe o erro de número inválido.",
+        "parameters": [
+          {
+            "name": "phone",
+            "in": "query",
+            "required": true,
+            "description": "Número do contato no formato DDI + DDD + Número (ex: 55999999999). Obrigatório para abrir o diálogo de novo ticket.",
+            "schema": {
+              "type": "string",
+              "example": "55999999999"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Página HTML da central. Quando o telefone é válido, o diálogo de iniciar atendimento é aberto com o número informado.",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "302": {
+            "description": "Redirecionamento para a página de login quando não há sessão autenticada."
           }
         }
       }
