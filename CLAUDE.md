@@ -1,6 +1,6 @@
-# Chatrapido API Documentation
+# Chatbot API Documentation
 
-Documentation project for Chatrapido API using Scalar.
+Documentation project for Chatbot API using Scalar.
 
 ## Project Structure
 - `docs-openapi.json`: OpenAPI specification for the API.

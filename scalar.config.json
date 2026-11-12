@@ -2,11 +2,11 @@
   "$schema": "https://cdn.scalar.com/schema/scalar-config-next.json",
   "scalar": "2.0.0",
   "info": {
-    "title": "Chatrapido",
-    "description": "Chatrapido API"
+    "title": "Chatbot",
+    "description": "Chatbot API"
   },
   "siteConfig": {
-    "subdomain": "chatrapido"
+    "subdomain": "chatbot"
   },
   "navigation": {
     "routes": {
@@ -21,7 +21,7 @@
             "showInSidebar": true
           },
           "/openapi": {
-            "title": "Chatrapido",
+            "title": "Chatbot",
             "type": "openapi",
             "mode": "flat",
             "singlePage": false,

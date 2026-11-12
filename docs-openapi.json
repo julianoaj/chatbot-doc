@@ -1,13 +1,13 @@
 {
   "openapi": "3.1.1",
   "info": {
-    "title": "Chatrapido",
-    "description": "Chatrapido API. Todas as chamadas exigem autenticação dupla: o `{token}` na URL da rota e o header `Authorization: Bearer <token>`. A API valida se ambos os valores correspondem a uma integração válida.",
+    "title": "Chatbot",
+    "description": "Chatbot API. Todas as chamadas exigem autenticação dupla: o `{token}` na URL da rota e o header `Authorization: Bearer <token>`. A API valida se ambos os valores correspondem a uma integração válida.",
     "version": "1.0.0"
   },
   "servers": [
     {
-      "url": "https://chatrapido.com/openapi/{token}",
+      "url": "https://chatbot.com/openapi/{token}",
       "variables": {
         "token": {
           "default": "seu-token-gerado",
@@ -148,7 +148,7 @@
             }
           },
           "404": {
-            "description": "Recurso não encontrado. Retornado quando há problema de conexão no Chatrapido ou quando o template não existe.",
+            "description": "Recurso não encontrado. Retornado quando há problema de conexão no Chatbot ou quando o template não existe.",
             "content": {
               "application/json": {
                 "schema": {
@@ -237,7 +237,7 @@
           "Chamadas"
         ],
         "summary": "WhatsApp Link",
-        "description": "Gera um link de conversa do WhatsApp (click-to-chat) e um QR Code a partir de uma mensagem.\n\nO número de destino é obtido automaticamente da instância conectada no Chatrapido — não é necessário enviar `phone` no payload.\n\nO link segue o formato oficial do WhatsApp: `https://wa.me/{phone}?text={message}`.\n\n**Autenticação**\n\n1. Lê `{token}` da rota (variável de URL do servidor).\n2. Lê `Authorization: Bearer <token>` do header.\n3. Se qualquer um estiver ausente, retorna `401` com `\"Missing authentication credentials.\"`.\n4. Valida se o `{token}` da rota e o token do header correspondem a uma integração válida.\n5. Se as credenciais forem inválidas, retorna `401` com `\"Invalid authentication credentials.\"`.\n6. Se o endpoint `whatsapp_link` não estiver ativo nas configurações de API, retorna `403` com `\"Endpoint is not active.\"`.",
+        "description": "Gera um link de conversa do WhatsApp (click-to-chat) e um QR Code a partir de uma mensagem.\n\nO número de destino é obtido automaticamente da instância conectada no Chatbot — não é necessário enviar `phone` no payload.\n\nO link segue o formato oficial do WhatsApp: `https://wa.me/{phone}?text={message}`.\n\n**Autenticação**\n\n1. Lê `{token}` da rota (variável de URL do servidor).\n2. Lê `Authorization: Bearer <token>` do header.\n3. Se qualquer um estiver ausente, retorna `401` com `\"Missing authentication credentials.\"`.\n4. Valida se o `{token}` da rota e o token do header correspondem a uma integração válida.\n5. Se as credenciais forem inválidas, retorna `401` com `\"Invalid authentication credentials.\"`.\n6. Se o endpoint `whatsapp_link` não estiver ativo nas configurações de API, retorna `403` com `\"Endpoint is not active.\"`.",
         "requestBody": {
           "content": {
             "application/json": {
@@ -280,7 +280,7 @@
                     "summary": "Geração bem-sucedida",
                     "value": {
                       "link": "https://wa.me/5511999999999?text=Ol%C3%A1!%20Gostaria%20de%20mais%20informa%C3%A7%C3%B5es.",
-                      "qr_code_url": "https://chatrapido.com/storage/qrcodes/1/whatsapp-link.svg"
+                      "qr_code_url": "https://chatbot.com/storage/qrcodes/1/whatsapp-link.svg"
                     }
                   }
                 }
@@ -390,11 +390,315 @@
         }
       }
     },
+    "/messages-history": {
+      "get": {
+        "operationId": "getMessagesHistory",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "tags": [
+          "Chamadas"
+        ],
+        "summary": "Histórico de Mensagens",
+        "description": "Retorna o histórico paginado das mensagens de um número.\n\nA busca usa o time da integração autenticada. Notas internas (`is_internal`) e reações não entram no resultado.\n\n**Autenticação**\n\n1. Lê `{token}` da rota (variável de URL do servidor).\n2. Lê `Authorization: Bearer <token>` do header.\n3. Se qualquer um estiver ausente, retorna `401` com `\"Missing authentication credentials.\"`.\n4. Valida se o `{token}` da rota e o token do header correspondem a uma integração ativa.\n5. Se as credenciais forem inválidas ou a integração estiver inativa, retorna `401` com `\"Invalid authentication credentials.\"`.\n6. Se o endpoint `messages_history` não estiver ativo nas configurações de API, retorna `403` com `\"Endpoint is not active.\"`.\n\n**Paginação**\n\nA resposta usa cursor. Não há `OFFSET` nem total de registros.\n\n1. A primeira chamada omite `cursor`.\n2. Enquanto `has_more` for `true`, envie o valor de `next_cursor` no parâmetro `cursor` da próxima chamada.\n3. Na última página, `has_more` é `false` e `next_cursor` é `null`.\n\nA ordenação é por `created_at` e, em seguida, por `id`. O padrão é `direction=desc` (mais recentes primeiro). Use `direction=asc` para sincronização incremental, do mais antigo para o mais novo.\n\n**Filtro de datas**\n\n`since` e `until` filtram `created_at` pelo dia civil. `since` inclui o início do dia e `until` inclui o fim do dia. Enviar só a data (`YYYY-MM-DD`) é suficiente.\n\n**Limite**\n\nEsta rota aceita até 120 requisições por minuto. Acima disso, a resposta é `429`.",
+        "parameters": [
+          {
+            "name": "phone",
+            "in": "query",
+            "required": true,
+            "description": "Número do contato. Caracteres que não são dígitos são removidos antes da busca. Depois da normalização, o valor precisa ter entre 8 e 20 dígitos. A busca é exata nesse número normalizado.",
+            "schema": {
+              "type": "string",
+              "example": "5511999999999"
+            },
+            "examples": {
+              "digits": {
+                "summary": "Somente dígitos",
+                "value": "5511999999999"
+              },
+              "masked": {
+                "summary": "Com máscara",
+                "value": "+55 (11) 99999-9999"
+              }
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Quantidade de mensagens por página. Inteiro de 1 a 100. O padrão é 50.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "example": 50
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "Cursor da página anterior. Use o valor de `next_cursor` retornado na resposta. Omita na primeira página.",
+            "schema": {
+              "type": "string",
+              "example": "eyJjcmVhdGVkX2F0IjoiMjAyNi0xMS0xMlQwMzozNTowMFoiLCJpZCI6MTIzfQ"
+            }
+          },
+          {
+            "name": "direction",
+            "in": "query",
+            "required": false,
+            "description": "Ordem das mensagens. `desc` (padrão) traz as mais recentes primeiro. `asc` traz as mais antigas primeiro.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "default": "desc"
+            }
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "required": false,
+            "description": "Data inicial inclusiva do filtro por `created_at`. O dia começa à 00:00:00.",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "example": "2026-11-01"
+            }
+          },
+          {
+            "name": "until",
+            "in": "query",
+            "required": false,
+            "description": "Data final inclusiva do filtro por `created_at`. O dia termina à 23:59:59. Precisa ser igual ou posterior a `since`.",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "example": "2026-11-12"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Página do histórico. `data` contém as mensagens da página atual.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageHistoryResponse"
+                },
+                "examples": {
+                  "withMorePages": {
+                    "summary": "Primeira página, com próxima página",
+                    "value": {
+                      "data": [
+                        {
+                          "id": 123,
+                          "message_id": "wamid.XXX",
+                          "phone": "5511999999999",
+                          "from_me": true,
+                          "type": "SendByUser",
+                          "content": "Olá!",
+                          "status": "READ",
+                          "timestamp": "2026-11-12T03:35:00+00:00",
+                          "ticket_id": 45,
+                          "sender_name": null,
+                          "agent": {
+                            "id": 7,
+                            "name": "Maria"
+                          },
+                          "media": {
+                            "type": "image",
+                            "url": "https://example.com/image.jpg",
+                            "mime": "image/jpeg",
+                            "filename": null
+                          },
+                          "location": null,
+                          "reply_to": "wamid.YYY",
+                          "is_edited": false,
+                          "is_deleted": false,
+                          "is_forwarded": false
+                        }
+                      ],
+                      "next_cursor": "eyJjcmVhdGVkX2F0IjoiMjAyNi0xMS0xMlQwMzozNTowMFoiLCJpZCI6MTIzfQ",
+                      "has_more": true
+                    }
+                  },
+                  "lastPage": {
+                    "summary": "Última página",
+                    "value": {
+                      "data": [
+                        {
+                          "id": 98,
+                          "message_id": "wamid.ZZZ",
+                          "phone": "5511999999999",
+                          "from_me": false,
+                          "type": "ReceivedCallback",
+                          "content": "Pode confirmar o horário?",
+                          "status": "RECEIVED",
+                          "timestamp": "2026-11-11T18:02:11+00:00",
+                          "ticket_id": 45,
+                          "sender_name": "João",
+                          "agent": null,
+                          "media": null,
+                          "location": null,
+                          "reply_to": null,
+                          "is_edited": false,
+                          "is_deleted": false,
+                          "is_forwarded": false
+                        }
+                      ],
+                      "next_cursor": null,
+                      "has_more": false
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Falha na autenticação. Retornado quando as credenciais estão ausentes, são inválidas ou a integração está inativa.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponse"
+                },
+                "examples": {
+                  "missingCredentials": {
+                    "summary": "Credenciais ausentes",
+                    "description": "Retornado quando `{token}` na rota ou o header `Authorization: Bearer` está ausente.",
+                    "value": {
+                      "message": "Missing authentication credentials."
+                    }
+                  },
+                  "invalidCredentials": {
+                    "summary": "Credenciais inválidas",
+                    "description": "Retornado quando o `{token}` da rota e o token do header não correspondem a uma integração ativa.",
+                    "value": {
+                      "message": "Invalid authentication credentials."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Endpoint desativado. Retornado quando o endpoint `messages_history` não está ativo nas configurações de API.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponse"
+                },
+                "examples": {
+                  "endpointInactive": {
+                    "summary": "Endpoint inativo",
+                    "value": {
+                      "message": "Endpoint is not active."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Erro de validação. As mensagens dos campos vêm em português.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                },
+                "examples": {
+                  "phoneRequired": {
+                    "summary": "Telefone ausente",
+                    "value": {
+                      "message": "O número de telefone é obrigatório.",
+                      "errors": {
+                        "phone": [
+                          "O número de telefone é obrigatório."
+                        ]
+                      }
+                    }
+                  },
+                  "phoneInvalid": {
+                    "summary": "Telefone inválido",
+                    "description": "Retornado quando, depois de remover os caracteres que não são dígitos, o número tem menos de 8 ou mais de 20 dígitos.",
+                    "value": {
+                      "message": "O número de telefone é inválido.",
+                      "errors": {
+                        "phone": [
+                          "O número de telefone é inválido."
+                        ]
+                      }
+                    }
+                  },
+                  "limitTooHigh": {
+                    "summary": "Limite acima de 100",
+                    "value": {
+                      "message": "O limite máximo é 100.",
+                      "errors": {
+                        "limit": [
+                          "O limite máximo é 100."
+                        ]
+                      }
+                    }
+                  },
+                  "invalidDirection": {
+                    "summary": "Direção inválida",
+                    "value": {
+                      "message": "A direção deve ser asc ou desc.",
+                      "errors": {
+                        "direction": [
+                          "A direção deve ser asc ou desc."
+                        ]
+                      }
+                    }
+                  },
+                  "untilBeforeSince": {
+                    "summary": "Data final anterior à inicial",
+                    "value": {
+                      "message": "A data final deve ser igual ou posterior à data inicial.",
+                      "errors": {
+                        "until": [
+                          "A data final deve ser igual ou posterior à data inicial."
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de 120 requisições por minuto excedido nesta rota.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponse"
+                },
+                "examples": {
+                  "tooManyAttempts": {
+                    "summary": "Muitas requisições",
+                    "value": {
+                      "message": "Too Many Attempts."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/central": {
       "get": {
         "servers": [
           {
-            "url": "https://chatrapido.com"
+            "url": "https://chatbot.com"
           }
         ],
         "security": [],
@@ -402,7 +706,7 @@
           "Central"
         ],
         "summary": "Abrir ticket na central",
-        "description": "Abre a central de atendimento com o diálogo de início de ticket pré-preenchido a partir do telefone informado na query string.\n\nURL: `https://chatrapido.com/central?phone={phone}`.\n\nEsta página não usa o token da API nem o header `Authorization`. O acesso exige um usuário autenticado na aplicação (sessão). Sem sessão, o acesso redireciona para o login.\n\n**Comportamento**\n\n1. O usuário autenticado acessa `/central` com `phone` na query string.\n2. Se o telefone for válido e possuir WhatsApp ativo, o diálogo de iniciar atendimento é aberto com o número informado.\n3. Se o telefone for inválido ou não possuir WhatsApp ativo, a central exibe o erro de número inválido.",
+        "description": "Abre a central de atendimento com o diálogo de início de ticket pré-preenchido a partir do telefone informado na query string.\n\nURL: `https://chatbot.com/central?phone={phone}`.\n\nEsta página não usa o token da API nem o header `Authorization`. O acesso exige um usuário autenticado na aplicação (sessão). Sem sessão, o acesso redireciona para o login.\n\n**Comportamento**\n\n1. O usuário autenticado acessa `/central` com `phone` na query string.\n2. Se o telefone for válido e possuir WhatsApp ativo, o diálogo de iniciar atendimento é aberto com o número informado.\n3. Se o telefone for inválido ou não possuir WhatsApp ativo, a central exibe o erro de número inválido.",
         "parameters": [
           {
             "name": "phone",
@@ -500,6 +804,262 @@
           "errors"
         ]
       },
+      "MessageHistoryResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "description": "Mensagens da página atual, na ordem pedida por `direction`.",
+            "items": {
+              "$ref": "#/components/schemas/MessageHistoryItem"
+            }
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Cursor da próxima página. `null` quando não há mais páginas."
+          },
+          "has_more": {
+            "type": "boolean",
+            "description": "`true` quando existe uma próxima página."
+          }
+        },
+        "required": [
+          "data",
+          "next_cursor",
+          "has_more"
+        ]
+      },
+      "MessageHistoryItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "Identificador interno da mensagem.",
+            "example": 123
+          },
+          "message_id": {
+            "type": "string",
+            "description": "Identificador da mensagem no provedor. O prefixo `BOT` e o sufixo `-t{team}` são removidos.",
+            "example": "wamid.XXX"
+          },
+          "phone": {
+            "type": "string",
+            "description": "Número do contato, somente dígitos.",
+            "example": "5511999999999"
+          },
+          "from_me": {
+            "type": "boolean",
+            "description": "`true` quando a mensagem foi enviada pela instância."
+          },
+          "type": {
+            "type": "string",
+            "description": "Tipo interno da mensagem. Exemplos: `SendByUser` para envio do atendente e `ReceivedCallback` para mensagem recebida.",
+            "example": "SendByUser"
+          },
+          "content": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Texto da mensagem. Quando o texto está vazio, usa a legenda (`caption`). `null` quando não há texto nem legenda."
+          },
+          "status": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Status da mensagem. Exemplos: `RECEIVED`, `READ`, `DELIVERED`.",
+            "example": "READ"
+          },
+          "timestamp": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Data de criação da mensagem em ISO 8601.",
+            "example": "2026-11-12T03:35:00+00:00"
+          },
+          "ticket_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Ticket ao qual a mensagem pertence. `null` quando não há ticket."
+          },
+          "sender_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Nome do remetente informado pelo provedor."
+          },
+          "agent": {
+            "description": "Atendente que enviou a mensagem. `null` quando a mensagem não está associada a um usuário.",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/MessageHistoryAgent"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "media": {
+            "description": "Mídia da mensagem. Presente para imagem, áudio, vídeo, documento ou sticker. `null` nos demais casos. Quando há mais de um tipo armazenado, a prioridade é imagem, áudio, vídeo, documento e sticker.",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/MessageHistoryMedia"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "location": {
+            "description": "Localização da mensagem. `null` quando a mensagem não é de localização.",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/MessageHistoryLocation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reply_to": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Identificador da mensagem respondida. `null` quando não é uma resposta.",
+            "example": "wamid.YYY"
+          },
+          "is_edited": {
+            "type": "boolean",
+            "description": "`true` quando a mensagem foi editada."
+          },
+          "is_deleted": {
+            "type": "boolean",
+            "description": "`true` quando a mensagem foi apagada."
+          },
+          "is_forwarded": {
+            "type": "boolean",
+            "description": "`true` quando a mensagem foi encaminhada."
+          }
+        },
+        "required": [
+          "id",
+          "message_id",
+          "phone",
+          "from_me",
+          "type",
+          "content",
+          "status",
+          "timestamp",
+          "ticket_id",
+          "sender_name",
+          "agent",
+          "media",
+          "location",
+          "reply_to",
+          "is_edited",
+          "is_deleted",
+          "is_forwarded"
+        ]
+      },
+      "MessageHistoryAgent": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "Identificador do atendente.",
+            "example": 7
+          },
+          "name": {
+            "type": "string",
+            "description": "Nome do atendente.",
+            "example": "Maria"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "MessageHistoryMedia": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "Tipo da mídia.",
+            "enum": [
+              "image",
+              "audio",
+              "video",
+              "document",
+              "sticker"
+            ]
+          },
+          "url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "URL do arquivo."
+          },
+          "mime": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "MIME type. Preenchido para imagem, áudio e vídeo. `null` para documento e sticker."
+          },
+          "filename": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Nome do arquivo. Preenchido para documento. `null` nos demais tipos."
+          }
+        },
+        "required": [
+          "type",
+          "url",
+          "mime",
+          "filename"
+        ]
+      },
+      "MessageHistoryLocation": {
+        "type": "object",
+        "properties": {
+          "latitude": {
+            "type": "number",
+            "example": -23.55052
+          },
+          "longitude": {
+            "type": "number",
+            "example": -46.633308
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Nome do local."
+          },
+          "address": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Endereço do local."
+          }
+        }
+      },
       "WhatsappLinkResponse": {
         "type": "object",
         "properties": {
@@ -513,7 +1073,7 @@
             "type": "string",
             "format": "uri",
             "description": "URL pública do QR Code SVG gerado a partir do link.",
-            "example": "https://chatrapido.com/storage/qrcodes/1/whatsapp-link.svg"
+            "example": "https://chatbot.com/storage/qrcodes/1/whatsapp-link.svg"
           }
         },
         "required": [
