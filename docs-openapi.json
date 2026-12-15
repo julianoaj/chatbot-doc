@@ -43,7 +43,7 @@
           "Chamadas"
         ],
         "summary": "Send Template",
-        "description": "Envio de templates de mensagens via API REST.\n\n**Autenticação**\n\n1. Lê `{token}` da rota (variável de URL do servidor).\n2. Lê `Authorization: Bearer <token>` do header.\n3. Se qualquer um estiver ausente, retorna `401` com `\"Missing authentication credentials.\"`.\n4. Valida se o `{token}` da rota e o token do header correspondem a uma integração válida.\n5. Se as credenciais forem inválidas, retorna `401` com `\"Invalid authentication credentials.\"`.\n\n**Variáveis do template**\n\nO campo `variables` é opcional. Use-o apenas quando o template possuir placeholders (ex: `{{1}}`, `{{2}}`) que precisam ser preenchidos no envio.",
+        "description": "Envio de templates de mensagens via API REST.\n\n**Autenticação**\n\n1. Lê `{token}` da rota (variável de URL do servidor).\n2. Lê `Authorization: Bearer <token>` do header.\n3. Se qualquer um estiver ausente, retorna `401` com `\"Missing authentication credentials.\"`.\n4. Valida se o `{token}` da rota e o token do header correspondem a uma integração válida.\n5. Se as credenciais forem inválidas, retorna `401` com `\"Invalid authentication credentials.\"`.\n\n**Conexão de envio**\n\nO campo `connection_phone` é obrigatório e define qual conexão WhatsApp do time será usada no disparo. Caracteres que não são dígitos são removidos antes da busca. A comparação aceita o número com ou sem o DDI `55`, e também números mascarados (ex: `+55 19 3329-2373`). Depois da normalização, o valor precisa ter entre 10 e 20 dígitos. Se nenhuma conexão do time corresponder ao número, a API retorna `404` com `\"Connection not found\"`.\n\n**Variáveis do template**\n\nO campo `variables` é opcional. Use-o apenas quando o template possuir placeholders (ex: `{{1}}`, `{{2}}`) que precisam ser preenchidos no envio.",
         "requestBody": {
           "content": {
             "application/json": {
@@ -54,6 +54,13 @@
                     "type": "string",
                     "description": "Número do destinatário no formato DDI + DDD + Número (ex: 55999999999)",
                     "example": "55999999999"
+                  },
+                  "connection_phone": {
+                    "type": "string",
+                    "description": "Telefone da conexão WhatsApp do time usada para o envio. Aceita máscara; caracteres que não são dígitos são removidos. Depois da normalização, precisa ter entre 10 e 20 dígitos. Exemplos: `551933292373`, `+55 19 3329-2373`.",
+                    "minLength": 10,
+                    "maxLength": 20,
+                    "example": "551933292373"
                   },
                   "template_name": {
                     "type": "string",
@@ -74,6 +81,7 @@
                 },
                 "required": [
                   "phone",
+                  "connection_phone",
                   "template_name"
                 ]
               },
@@ -83,6 +91,7 @@
                   "description": "Payload mínimo quando o template não possui placeholders.",
                   "value": {
                     "phone": "5511999999999",
+                    "connection_phone": "551933292373",
                     "template_name": "boas_vindas"
                   }
                 },
@@ -91,6 +100,7 @@
                   "description": "Payload com placeholders preenchidos. O campo `variables` é opcional.",
                   "value": {
                     "phone": "5511999999999",
+                    "connection_phone": "+55 19 3329-2373",
                     "template_name": "order_ready",
                     "variables": {
                       "{{1}}": "Maria",
@@ -148,7 +158,7 @@
             }
           },
           "404": {
-            "description": "Recurso não encontrado. Retornado quando há problema de conexão no Chatbot ou quando o template não existe.",
+            "description": "Recurso não encontrado. Retornado quando `connection_phone` não corresponde a nenhuma conexão do time ou quando o template não existe.",
             "content": {
               "application/json": {
                 "schema": {
@@ -157,6 +167,7 @@
                 "examples": {
                   "connectionNotFound": {
                     "summary": "Conexão não encontrada",
+                    "description": "Retornado quando nenhuma conexão do time corresponde ao `connection_phone` informado.",
                     "value": {
                       "message": "Connection not found"
                     }
@@ -172,7 +183,7 @@
             }
           },
           "422": {
-            "description": "Erro de validação ou falha no envio. Retornado quando campos obrigatórios estão ausentes, quando as variáveis do template são inválidas ou quando o envio do template falha na META.",
+            "description": "Erro de validação ou falha no envio. Retornado quando campos obrigatórios estão ausentes, quando `connection_phone` é inválido, quando as variáveis do template são inválidas ou quando o envio do template falha na META.",
             "content": {
               "application/json": {
                 "schema": {
@@ -191,15 +202,30 @@
                 "examples": {
                   "requiredFields": {
                     "summary": "Campos obrigatórios ausentes",
-                    "description": "Retornado quando `phone` e/ou `template_name` não são enviados.",
+                    "description": "Retornado quando `phone`, `connection_phone` e/ou `template_name` não são enviados. As mensagens dos campos vêm em português.",
                     "value": {
-                      "message": "The phone field is required. (and 1 more error)",
+                      "message": "O telefone da conexão é obrigatório. (and 2 more errors)",
                       "errors": {
                         "phone": [
-                          "The phone field is required."
+                          "O número de telefone é obrigatório."
+                        ],
+                        "connection_phone": [
+                          "O telefone da conexão é obrigatório."
                         ],
                         "template_name": [
-                          "The template name field is required."
+                          "O nome do template é obrigatório."
+                        ]
+                      }
+                    }
+                  },
+                  "invalidConnectionPhone": {
+                    "summary": "Telefone da conexão inválido",
+                    "description": "Retornado quando, depois de remover os caracteres que não são dígitos, o `connection_phone` tem menos de 10 ou mais de 20 dígitos.",
+                    "value": {
+                      "message": "O telefone da conexão é inválido.",
+                      "errors": {
+                        "connection_phone": [
+                          "O telefone da conexão é inválido."
                         ]
                       }
                     }
