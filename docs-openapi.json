@@ -762,6 +762,7 @@
                           "limit_connections": 3,
                           "plan_value": 199.9,
                           "extra_user_price": 29.9,
+                          "extra_connection_price": 49.9,
                           "extra_users": 2,
                           "extra_connections": 1,
                           "template_quota_monthly": 100,
@@ -779,6 +780,7 @@
                           "limit_connections": null,
                           "plan_value": null,
                           "extra_user_price": null,
+                          "extra_connection_price": null,
                           "extra_users": 0,
                           "extra_connections": 0,
                           "template_quota_monthly": null,
@@ -1319,6 +1321,14 @@
             "description": "Preço por usuário extra. `null` quando a instância não tem plano.",
             "example": 29.9
           },
+          "extra_connection_price": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Preço por conexão extra. `null` quando a instância não tem plano.",
+            "example": 49.9
+          },
           "extra_users": {
             "type": "integer",
             "description": "Usuários extras contratados pela instância. Não entra em `limit_user`. `0` quando nenhum adicional foi contratado.",
@@ -1357,6 +1367,7 @@
           "limit_connections",
           "plan_value",
           "extra_user_price",
+          "extra_connection_price",
           "extra_users",
           "extra_connections",
           "template_quota_monthly",
