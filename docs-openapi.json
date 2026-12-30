@@ -736,7 +736,7 @@
           "Instâncias"
         ],
         "summary": "Listar instâncias",
-        "description": "Retorna todas as instâncias da plataforma, com os dados do plano de cada uma.\n\nEste endpoint não aparece na lista de Endpoints das configurações de API e permanece ativo enquanto a API estiver ligada. Não é necessário ativá-lo.\n\nO acesso é restrito: somente credenciais de um time cujo dono está autorizado como manager da plataforma podem chamar esta rota.\n\n**Autenticação**\n\n1. Lê `{token}` da rota (variável de URL do servidor).\n2. Lê `Authorization: Bearer <token>` do header.\n3. Se qualquer um estiver ausente, retorna `401` com `\"Missing authentication credentials.\"`.\n4. Valida se o `{token}` da rota e o token do header correspondem a uma integração ativa.\n5. Se as credenciais forem inválidas ou a integração estiver inativa, retorna `401` com `\"Invalid authentication credentials.\"`.\n6. Se o dono do time das credenciais não for um manager da plataforma, retorna `403` com `\"Access denied.\"`.\n\n**Retorno**\n\nA lista inclui todas as instâncias, ordenadas por `instance_id`. Os limites são os do plano, sem somar usuários ou conexões extras contratados pela instância. Quando a instância não tem plano, os campos do plano vêm `null`.\n\n`whitelabel_name` é o nome da aplicação (`APP_NAME`).\n\n**Limite**\n\nEsta rota aceita até 120 requisições por minuto. Acima disso, a resposta é `429`.",
+        "description": "Retorna todas as instâncias da plataforma, com os dados do plano de cada uma.\n\nEste endpoint não aparece na lista de Endpoints das configurações de API e permanece ativo enquanto a API estiver ligada. Não é necessário ativá-lo.\n\nO acesso é restrito: somente credenciais de um time cujo dono está autorizado como manager da plataforma podem chamar esta rota.\n\n**Autenticação**\n\n1. Lê `{token}` da rota (variável de URL do servidor).\n2. Lê `Authorization: Bearer <token>` do header.\n3. Se qualquer um estiver ausente, retorna `401` com `\"Missing authentication credentials.\"`.\n4. Valida se o `{token}` da rota e o token do header correspondem a uma integração ativa.\n5. Se as credenciais forem inválidas ou a integração estiver inativa, retorna `401` com `\"Invalid authentication credentials.\"`.\n6. Se o dono do time das credenciais não for um manager da plataforma, retorna `403` com `\"Access denied.\"`.\n\n**Retorno**\n\nA lista inclui todas as instâncias, ordenadas por `instance_id`. Os limites `limit_user` e `limit_connections` são os do plano. `extra_users` e `extra_connections` são os adicionais contratados pela instância e não entram nesses limites. Quando a instância não tem plano, os campos do plano vêm `null`. `extra_users` e `extra_connections` continuam numéricos, com `0` quando nenhum adicional foi contratado.\n\n`whitelabel_name` é o nome da aplicação (`APP_NAME`).\n\n**Limite**\n\nEsta rota aceita até 120 requisições por minuto. Acima disso, a resposta é `429`.",
         "responses": {
           "200": {
             "description": "Lista de instâncias.",
@@ -762,6 +762,8 @@
                           "limit_connections": 3,
                           "plan_value": 199.9,
                           "extra_user_price": 29.9,
+                          "extra_users": 2,
+                          "extra_connections": 1,
                           "template_quota_monthly": 100,
                           "overage_enabled": true
                         },
@@ -777,6 +779,8 @@
                           "limit_connections": null,
                           "plan_value": null,
                           "extra_user_price": null,
+                          "extra_users": 0,
+                          "extra_connections": 0,
                           "template_quota_monthly": null,
                           "overage_enabled": null
                         }
@@ -1315,6 +1319,16 @@
             "description": "Preço por usuário extra. `null` quando a instância não tem plano.",
             "example": 29.9
           },
+          "extra_users": {
+            "type": "integer",
+            "description": "Usuários extras contratados pela instância. Não entra em `limit_user`. `0` quando nenhum adicional foi contratado.",
+            "example": 2
+          },
+          "extra_connections": {
+            "type": "integer",
+            "description": "Conexões extras contratadas pela instância. Não entra em `limit_connections`. `0` quando nenhum adicional foi contratado.",
+            "example": 1
+          },
           "template_quota_monthly": {
             "type": [
               "integer",
@@ -1343,6 +1357,8 @@
           "limit_connections",
           "plan_value",
           "extra_user_price",
+          "extra_users",
+          "extra_connections",
           "template_quota_monthly",
           "overage_enabled"
         ]
